@@ -111,7 +111,7 @@ function groupsHtml(st) {
       <div class="stf-se-npcb">
         <label class="stf-field"><span>网名</span><input class="text_pole" data-se-f="npcs.${i}.name" value="${esc(p.name)}" maxlength="20" placeholder="在论坛上用的名字"></label>
         <label class="stf-field"><span>身份组</span>${grpSel(st, `data-se-f="npcs.${i}.group"`, p.group)}</label>
-        <label class="stf-field"><span>真实身份${hint('他是谁、和谁什么关系。只给 AI 看，论坛里的人不知道。')}</span><textarea class="text_pole" data-se-f="npcs.${i}.real" rows="3" maxlength="600" placeholder="比如：圣约翰高三，橄榄球队四分卫，和 Harper 是邻居">${esc(p.real)}</textarea></label>
+        <label class="stf-field"><span>真实身份${hint('他是谁、和谁什么关系。只给 AI 看，论坛里的人不知道。')}</span><textarea class="text_pole" data-se-f="npcs.${i}.real" rows="3" maxlength="600" placeholder="比如：隔壁班的体育委员，和楼主是老同学">${esc(p.real)}</textarea></label>
         <label class="stf-field"><span>说话风格</span><input class="text_pole" data-se-f="npcs.${i}.style" value="${esc(p.style)}" maxlength="120" placeholder="比如：全小写，爱用 lol，嘴硬"></label>
         <div class="stf-field"><span>活跃程度</span><div class="stf-se-row">${FREQ.map(([v, l]) => `<label class="stf-se-tog"><input type="radio" name="npcfreq_${esc(p.id)}" data-se-f="npcs.${i}.freq" value="${v}"${p.freq === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
         <div class="stf-se-npcfoot"><button type="button" class="stf-btn stf-btn-sm stf-btn-danger" data-se-act="del-npc" data-i="${i}">${icon('trash-can', 'fa-regular')}删除这个 NPC</button></div>
@@ -173,7 +173,7 @@ export const seLib = () => '<div class="stf-se" data-se="lib"></div>';
 export const seHidden = st => `<input type="hidden" name="struct_json" value="${esc(JSON.stringify(normalize(st)))}">`;
 export const seRules = rules => `<label class="stf-field stf-se-rules"><span>论坛内容生成规则${hint('写整个论坛的风格和底线：语言、气质、实名和匿名的区别、不能出现的内容。每次生成都会整段带上，不限字数。不要写输出格式、思维链、字数要求。')}</span><textarea class="text_pole" name="pr_rules" rows="8" placeholder="留空就让 AI 按世界书自己判断">${esc(rules ?? '')}</textarea><small class="stf-se-count" data-count="rules"></small></label>`;
 export const seRulesBox = rules => `<div class="stf-se-rules"><textarea class="text_pole" name="pr_rules" rows="10" placeholder="留空就让 AI 按世界书自己判断" aria-label="论坛内容生成规则">${esc(rules ?? '')}</textarea><small class="stf-se-count" data-count="rules"></small></div>`;
-export const seEvents = events => `<label class="stf-field stf-se-rules stf-se-events"><span>事件库${hint('一行一个事件，开头挂标签：#分区名、#版块名、#版块名·分区名，或者 #全部，可以挂好几个。生成某个分区的帖子时，程序从对得上的事件里抽 3 条让 AI 挑一个写；抽过的会降低再被抽中的机会。没挂标签的行不算。只写分区名时，所有同名分区都能抽到。')}</span><textarea class="text_pole" name="pr_events" rows="10" spellcheck="false" placeholder="#匿名 有人在楼道捡到一封没署名的情书&#10;#约伴 周六去镇上二手书店，求搭子&#10;#约伴 #互助 谁有多的计算器借一下&#10;#圣约翰更衣室·球场 今天输了比赛，教练脸黑了一整节训练&#10;#全部 期中考试成绩出来了">${esc(events ?? '')}</textarea><small class="stf-se-count" data-count="events"></small></label>`;
+export const seEvents = events => `<label class="stf-field stf-se-rules stf-se-events"><span>事件库${hint('一行一个事件，开头挂标签：#分区名、#版块名、#版块名·分区名，或者 #全部，可以挂好几个。生成某个分区的帖子时，程序从对得上的事件里抽 3 条让 AI 挑一个写；抽过的会降低再被抽中的机会。没挂标签的行不算。只写分区名时，所有同名分区都能抽到。')}</span><textarea class="text_pole" name="pr_events" rows="10" spellcheck="false" placeholder="#匿名 有人在楼道捡到一封没署名的情书&#10;#约伴 周六去镇上二手书店，求搭子&#10;#约伴 #互助 谁有多的计算器借一下&#10;#全部 期中考试成绩出来了">${esc(events ?? '')}</textarea><small class="stf-se-count" data-count="events"></small></label>`;
 
 /* ---------- 绑定 ---------- */
 export function readState(form) {

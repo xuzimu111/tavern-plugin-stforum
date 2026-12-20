@@ -90,7 +90,7 @@ function editView(f, a, r) {
       <div class="stf-field"><label>${sectLabel(f)}</label><input class="text_pole" name="sect" maxlength="16" value="${esc(c.sect ?? '')}" autocomplete="off"></div>
       <div class="stf-field"><label>所在地</label><input class="text_pole" name="place" maxlength="16" value="${esc(c.place ?? '')}" autocomplete="off"></div>
     </div>
-    <div class="stf-field"><label>自我介绍<small class="stf-subtle">　公开，显示在主页上，论坛里的人看得到</small></label><textarea class="text_pole" name="intro" rows="3" maxlength="300" placeholder="比如：圣玛丽高二，文学社，周末常在镇上书店">${esc(d.intro)}</textarea></div>
+    <div class="stf-field"><label>自我介绍<small class="stf-subtle">　公开，显示在主页上，论坛里的人看得到</small></label><textarea class="text_pole" name="intro" rows="3" maxlength="300" placeholder="比如：大二，文学社，周末常泡书店">${esc(d.intro)}</textarea></div>
     ${gs.length ? `<div class="stf-field"><label>我的身份组</label><select class="text_pole" name="mygroup"><option value="">不填</option>${gs.map(g => `<option value="${esc(g.id)}"${g.id === d.group ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>` : ''}
     <div class="stf-field stf-persona">
       <label>人设<small class="stf-subtle">　不公开，只给 AI 看：让论坛知道「我」是谁</small></label>
