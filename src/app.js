@@ -426,6 +426,49 @@ async function versionCheck(id) {
     saveConfig({ meta: { lastVersion: MOD_VERSION } });
 }
 
+/* 改版 r6.1：问号提示。点问号弹出浮层（挂在最外层，不会被框裁掉，贴着屏幕边缘自动挪）；
+ * 浮层开着时，点任何地方只负责关掉它，不会顺手点到底下的按钮、折叠栏 */
+function wireTips(host) {
+    const box = document.createElement('div');
+    box.className = 'stf-tipbox';
+    box.setAttribute('role', 'tooltip');
+    box.hidden = true;
+    host.appendChild(box);
+    let cur = null;
+    const close = () => { if (!cur || !box.isConnected) { cur = null; return; } cur.classList.remove('stf-hint-on'); cur = null; box.hidden = true; };
+    const show = h => {
+        close();
+        if (!box.isConnected) host.appendChild(box);
+        cur = h;
+        h.classList.add('stf-hint-on');
+        box.textContent = h.dataset.tip || h.getAttribute('aria-label') || '';
+        box.hidden = false;
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight, r = h.getBoundingClientRect();
+        const w = Math.min(320, vw - 24);
+        box.style.width = `${w}px`;
+        const left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, vw - w - 12));
+        box.style.left = `${left}px`;
+        const bh = box.offsetHeight;
+        const top = r.bottom + 8 + bh > vh - 8 && r.top - 8 - bh > 8 ? r.top - 8 - bh : r.bottom + 8;
+        box.style.top = `${Math.max(8, top)}px`;
+    };
+    host.addEventListener('click', e => {
+        if (box.contains(e.target)) { e.preventDefault(); e.stopPropagation(); return close(); }
+        const h = e.target.closest?.('.stf-hint');
+        if (!cur && !h) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (h && h !== cur) show(h); else close();
+    }, true);
+    host.addEventListener('keydown', e => {
+        const h = e.target.closest?.('.stf-hint');
+        if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); return h === cur ? close() : show(h); }
+        if (cur && e.key === 'Escape') { e.stopPropagation(); close(); }
+    }, true);
+    host.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+}
+
 /* 打开 / 关闭 */
 export async function open(id, h = {}) {
     if (asking) return;
@@ -443,10 +486,7 @@ export async function open(id, h = {}) {
     root.tabIndex = -1;
     build();
     root.addEventListener('click', onClick);
-    // 改版：问号提示靠右时往左弹，免得出屏幕
-    const hintDir = e => { const h = e.target?.closest?.('.stf-hint'); if (h) h.classList.toggle('stf-hint-left', h.getBoundingClientRect().left > window.innerWidth / 2); };
-    root.addEventListener('pointerover', hintDir);
-    root.addEventListener('focusin', hintDir);
+    wireTips(root);
     root.addEventListener('submit', onSubmit);
     root.addEventListener('keydown', onKey);
     // 鼠标事件不冒泡到 html，免得 ST 以为点在面板外面

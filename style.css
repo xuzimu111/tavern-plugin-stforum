@@ -2542,3 +2542,15 @@ section.stf-blk > .stf-blk-h { border-bottom: 1px solid var(--stf-line); }
   #stf-root .stf-set-pane .stf-grid2 { grid-template-columns: minmax(0, 1fr); }
   #stf-root .stf-set-pane .stf-grid2 > .stf-span2 { grid-column: auto; }
 }
+
+/* ===== 改版 r6.1：问号提示改成浮层（不被裁掉；点别处只关浮层） ===== */
+#stf-root .stf-hint::after { content: none; display: none; }
+#stf-root .stf-hint:hover, #stf-root .stf-hint:focus { background-color: var(--stf-fill-2); color: var(--stf-text-3); }
+#stf-root .stf-hint.stf-hint-on { background-color: var(--stf-c1); color: #fff; }
+#stf-root .stf-tipbox {
+  position: fixed; z-index: 2147483000; box-sizing: border-box;
+  padding: 9px 12px; border-radius: 8px;
+  background-color: rgb(28 28 32 / .95); box-shadow: 0 6px 20px rgb(0 0 0 / .22);
+  color: #fff; font-size: var(--stf-fs-sm); font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; word-break: break-word;
+}
+#stf-root .stf-tipbox[hidden] { display: none; }
