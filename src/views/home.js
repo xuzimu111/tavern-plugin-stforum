@@ -139,8 +139,7 @@ function adsBox(f) {
     if (!items.length) return '';
     return `
 <section class="stf-cw-ads" aria-label="${esc(moduleName(f, 'ads'))}">
-  <div class="stf-cw-ads-track">${items.map((x, i) => `<div class="stf-cw-ad stf-cw-ad-${i % 3}"><small class="stf-cw-ad-tag">${esc(moduleName(f, 'ads'))}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join('')}</div>
-  ${items.length > 1 ? `<div class="stf-cw-ads-dots" aria-hidden="true">${items.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+  <div class="stf-cw-ads-track">${items.map((x, i) => `<div class="stf-cw-ad stf-cw-ad-${i % 3}"><small>${esc(moduleName(f, 'ads'))}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join('')}</div>
 </section>`;
 }
 
