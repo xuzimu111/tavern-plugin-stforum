@@ -469,6 +469,27 @@ function wireTips(host) {
     window.addEventListener('resize', close);
 }
 
+/* 改版 r6.3：校园墙广告位一次显示一整条，下面小圆点跟着滑动走，6 秒自动换下一条（手指碰过就停一会儿） */
+function wireAds(host) {
+    let touched = 0;
+    const dots = tr => {
+        const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+        tr.parentElement?.querySelectorAll('.stf-cw-ads-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    };
+    host.addEventListener('scroll', e => { if (e.target.classList?.contains('stf-cw-ads-track')) dots(e.target); }, true);
+    host.addEventListener('pointerdown', e => { if (e.target.closest?.('.stf-cw-ads')) touched = Date.now(); }, true);
+    const timer = setInterval(() => {
+        if (!host.isConnected) return clearInterval(timer);
+        if (Date.now() - touched < 12000 || document.hidden) return;
+        host.querySelectorAll('.stf-cw-ads-track').forEach(tr => {
+            const n = tr.children.length, w = tr.clientWidth;
+            if (n < 2 || !w) return;
+            const i = Math.round(tr.scrollLeft / w);
+            tr.scrollTo({ left: ((i + 1) % n) * w, behavior: 'smooth' });
+        });
+    }, 6000);
+}
+
 /* 打开 / 关闭 */
 export async function open(id, h = {}) {
     if (asking) return;
@@ -487,6 +508,7 @@ export async function open(id, h = {}) {
     build();
     root.addEventListener('click', onClick);
     wireTips(root);
+    wireAds(root);
     root.addEventListener('submit', onSubmit);
     root.addEventListener('keydown', onKey);
     // 鼠标事件不冒泡到 html，免得 ST 以为点在面板外面
