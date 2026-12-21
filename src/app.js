@@ -111,16 +111,18 @@ const I = {
     msearch: `<button class="stf-ibtn stf-msearch" data-act="search" title="搜索">${icon('magnifying-glass')}</button>`,
     settings: `<button class="stf-ibtn stf-hset" data-act="settings" title="论坛设定">${icon('sliders')}</button>`,
     close: `<button class="stf-ibtn stf-hclose" data-act="close" title="关闭">${icon('xmark')}</button>`,
+    // 改版 r6.6：右上角「返回上一级」，进到帖子、个人页等深一层时才出现；和关闭论坛的 × 长得不一样
+    rback: `<button class="stf-rback" data-act="back" title="返回上一级">${icon('chevron-left')}<span>返回</span></button>`,
 };
 
 const HEADS = {
-    theme: () => `<header class="stf-head">${I.back}${I.brand}${I.mtitle}<nav class="stf-nav"></nav>${I.search}${I.msearch}${I.settings}${I.close}</header>`,
+    theme: () => `<header class="stf-head">${I.back}${I.brand}${I.mtitle}<nav class="stf-nav"></nav>${I.search}${I.msearch}${I.rback}${I.settings}${I.close}</header>`,
     modern: () => `
 <header class="stf-head">
   ${I.back}${I.brand}${I.mtitle}<nav class="stf-nav"></nav><span class="grow"></span>${I.search}${I.msearch}
   <button class="stf-ibtn stf-bell" data-act="tab" data-to="msgs" title="消息">${icon('bell', 'fa-regular')}<b class="stf-dot stf-unread"></b></button>
   <a class="stf-head-me" data-act="tab" data-to="me" title="我"></a>
-  ${I.settings}${I.close}
+  ${I.rback}${I.settings}${I.close}
 </header>`,
     classic: () => `
 <div class="stf-ctop">
@@ -135,7 +137,7 @@ const HEADS = {
   <a class="stf-brand" data-act="tab" data-to="home"><span class="stf-logo"></span><span class="stf-brand-name"></span><span class="stf-brand-meta"><span class="stf-brand-sub"></span><span class="stf-slogan"></span></span></a>
   ${I.mtitle}<span class="grow"></span>
   <form class="stf-search" data-form="search"><input class="stf-search-input" type="search" name="q" placeholder="请输入搜索内容" autocomplete="off"><button type="submit">搜索</button></form>
-  ${I.msearch}${I.settings}${I.close}
+  ${I.msearch}${I.rback}${I.settings}${I.close}
 </header>
 <nav class="stf-cnav"><div class="stf-nav"></div><span class="stf-cnav-stats"></span></nav>`,
 };
@@ -490,6 +492,25 @@ function wireAds(host) {
     }, 6000);
 }
 
+/* 改版 r6.6：手机的系统返回手势 / 返回键：论坛里深一层就退一层，在最外层才关论坛 */
+let histOn = false;
+function onPop() {
+    if (!root) { histOn = false; return; }
+    if (stack.length > 1 || app.route?.v === 'settings') {
+        app.back();
+        try { history.pushState({ stforum: 1 }, ''); } catch { /* */ }
+    } else { histOn = false; close(); }
+}
+function histOpen() {
+    if (histOn) return;
+    try { history.pushState({ stforum: 1 }, ''); histOn = true; window.addEventListener('popstate', onPop); } catch { /* */ }
+}
+function histClose() {
+    window.removeEventListener('popstate', onPop);
+    if (histOn && history.state?.stforum) { histOn = false; try { history.back(); } catch { /* */ } }
+    histOn = false;
+}
+
 /* 打开 / 关闭 */
 export async function open(id, h = {}) {
     if (asking) return;
@@ -506,6 +527,7 @@ export async function open(id, h = {}) {
     root.id = 'stf-root';
     root.tabIndex = -1;
     build();
+    histOpen();
     root.addEventListener('click', onClick);
     wireTips(root);
     wireAds(root);
@@ -596,6 +618,7 @@ export function close(instant = false) {
     document.removeEventListener('visibilitychange', onVisible);
     sizer?.disconnect(); sizer = null;
     root = null; main = null; preview = null; beforeSettings = null;
+    histClose();
     hooks.closed?.();
     if (instant || document.body.classList.contains('reduced-motion')) { el.remove(); return; }
     el.classList.remove('stf-in');

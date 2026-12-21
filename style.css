@@ -2575,3 +2575,15 @@ section.stf-blk > .stf-blk-h { border-bottom: 1px solid var(--stf-line); }
 #stf-root .stf-cw-ads-dots { display: flex; justify-content: center; gap: 5px; padding: 7px 0 2px; }
 #stf-root .stf-cw-ads-dots i { width: 5px; height: 5px; border-radius: 3px; background: var(--stf-text-3); opacity: .35; transition: width .2s, opacity .2s; }
 #stf-root .stf-cw-ads-dots i.on { width: 14px; opacity: .8; }
+
+/* ===== 改版 r6.6：右上角「返回」胶囊（深一层才出现，和 × 区分开） ===== */
+#stf-root .stf-rback { display: none; }
+#stf-root .stf-deep .stf-rback {
+  display: inline-flex; align-items: center; gap: 3px; flex: none;
+  height: 30px; padding: 0 11px 0 8px; margin-right: 2px; border: 0; border-radius: 999px;
+  background: var(--stf-soft); color: var(--stf-c1); font-size: var(--stf-fs-sm); font-weight: 600; cursor: pointer;
+}
+#stf-root .stf-deep .stf-rback .fa-chevron-left { font-size: .85em; }
+#stf-root .stf-deep .stf-rback:active { filter: brightness(.92); }
+/* 左上角的旧返回箭头让位给右上角这个 */
+#stf-root .stf-deep .stf-head .stf-back { display: none !important; }
