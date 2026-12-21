@@ -16,14 +16,16 @@ export const storyYear = f => +f.gen?.year || yearOf(f.clock.now);
 
 /* 从一段文字里找状态栏日期：返回 { y?, m, d, h?, mi? } 或 null */
 const DATE_RE = /(?:^|\n|\s)(?:Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?/i;
+const DT_RE = /(?:^|\n|\s)(?:Time|时间|Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?(?:\s*(?:星期.|周.)?\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/i;
 const TIME_RE = /(?:^|\n|\s)(?:Time|时间)\s*[:：]\s*(\d{1,2})\s*[:：]\s*(\d{2})/i;
 export function parseStatus(text) {
     const s = String(text ?? '');
-    const m = DATE_RE.exec(s);
+    // 「日期：9月4日」，或者日期和钟点写在同一行「时间：2023年09月04日 08:30 星期一」
+    const m = DATE_RE.exec(s) ?? DT_RE.exec(s);
     if (!m) return null;
     const out = { y: m[1] ? +m[1] : null, m: +m[2], d: +m[3] };
     if (out.m < 1 || out.m > 12 || out.d < 1 || out.d > 31) return null;
-    const t = TIME_RE.exec(s);
+    const t = m[4] != null ? [null, m[4], m[5]] : TIME_RE.exec(s);
     if (t && +t[1] < 24 && +t[2] < 60) { out.h = +t[1]; out.mi = +t[2]; }
     return out;
 }
