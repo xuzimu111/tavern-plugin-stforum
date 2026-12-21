@@ -139,7 +139,7 @@ function adsBox(f) {
     if (!items.length) return '';
     return `
 <section class="stf-cw-ads" aria-label="${esc(moduleName(f, 'ads'))}">
-  <div class="stf-cw-ads-track">${items.map((x, i) => `<div class="stf-cw-ad stf-cw-ad-${i % 3}"><small class="stf-cw-ad-tag">${esc(moduleName(f, 'ads'))}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join('')}</div>
+  <div class="stf-cw-ads-track">${items.map((x, i) => `<div class="stf-cw-ad stf-cw-ad-${i % 3}"><small class="stf-cw-ad-tag">${esc(moduleName(f, 'ads'))}</small><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.note ? `<em>${esc(x.note)}</em>` : ''}</div>`).join('')}</div>
   ${items.length > 1 ? `<div class="stf-cw-ads-dots" aria-hidden="true">${items.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
 </section>`;
 }
@@ -189,10 +189,10 @@ function ensureAds(app) {
     const day = adDay(f);
     ask({
         system: SYSTEM, context: forumContext(f), role: 'thread', bare: true, retries: 1,
-        prompt: '给这个论坛首页的横幅广告位写3条小广告。来自这个世界里的商家、社团、学校或镇上的活动、个人小生意，要符合世界观和论坛的气质，像真的广告，不要和用户的剧情扯上关系。\n每条一行，格式：标题｜一句话内容\n标题10字以内，内容25字以内。只输出3行，不要编号，不要解释。',
+        prompt: '给这个论坛首页的横幅广告位写3条小广告。来自这个世界里的商家、社团、学校或镇上的活动、个人小生意，三条类型要不一样，要符合世界观和论坛的气质，像真的广告，有具体的卖点、价格或优惠，不要和用户的剧情扯上关系。\n每条一行，格式：标题｜广告内容｜时间地点或联系方式\n标题10字以内，要抓眼球；广告内容30到50字，写清楚卖什么、有什么好处；最后一栏15字以内，比如「周五 18:00 · 后门停车场」「私信 @老约翰」。只输出3行，不要编号，不要解释。',
         parse: text => {
             const items = String(text ?? '').split('\n').map(l => l.replace(/^[\s\d.、\-*#]+/, '').trim()).filter(l => /[｜|]/.test(l))
-                .map(l => { const [t, ...rest] = l.split(/[｜|]/); return { title: plain(t, 14), text: plain(rest.join(' '), 40) }; }).filter(x => x.title && x.text).slice(0, 3);
+                .map(l => { const [t, x, ...rest] = l.split(/[｜|]/); return { title: plain(t, 14), text: plain(x ?? '', 70), note: plain(rest.join(' '), 24) }; }).filter(x => x.title && x.text).slice(0, 3);
             if (!items.length) throw new Error('没写出广告');
             return items;
         },
