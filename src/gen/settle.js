@@ -66,8 +66,23 @@ function parseNews(text) {
     }
     return out.slice(0, 3);
 }
+/* 改版 r6.8：正文里写到的论坛帖子 */
+function parseForumSeen(text) {
+    const out = [];
+    for (const m of String(text).matchAll(/^\s*论坛上[:：]\s*([^｜|\n]+?)\s*[｜|]\s*(.+?)\s*$/gm)) {
+        const title = m[1].replace(/[「」《》]/g, '').trim().slice(0, 30), what = m[2].trim().slice(0, 160);
+        if (title && what && !/^(无|没有)/.test(title)) out.push({ title, what });
+    }
+    return out.slice(0, 2);
+}
 function addNews(f, news) {
     const g = f.gen, p = f.profile;
+    for (const n of news.filter(x => x.seen)) {
+        if ((g.seenPosts ?? []).some(x => x.title === n.title)) continue;
+        (g.seenPosts ??= []).push({ title: n.title, what: n.what });
+    }
+    g.seenPosts = (g.seenPosts ?? []).slice(-4);
+    news = news.filter(x => !x.seen);
     for (const n of news) {
         if (g.public?.includes(n.what) || p.hot?.includes(n.title)) continue;
         g.public = [...(g.public ?? []), n.what].slice(-8);
@@ -96,7 +111,7 @@ async function judgeTime(f, chat, from, signal, items = [], out = new Map(), new
                 const v = known ?? parseElapsed(text);
                 if (v == null) throw new Error('没有找到过了多久');
                 for (const [k, x] of parseJudge(text, items)) out.set(k, x);
-                news.splice(0, news.length, ...parseNews(text));
+                news.splice(0, news.length, ...parseNews(text), ...parseForumSeen(text).map(x => ({ ...x, seen: true })));
                 if (wi) wi.ok = true;
                 if (db) db.ok = true;
                 return v;
@@ -121,7 +136,7 @@ async function readWi(f, skipDb = false) {
 }
 async function judgeNews(wi, db, signal, news) {
     try {
-        const t = await ask({ system: NEWS_SYSTEM, prompt: newsPrompt(wi?.text, db?.text), signal, role: 'thread', bare: true, parse: text => parseNews(text) });
+        const t = await ask({ system: NEWS_SYSTEM, prompt: newsPrompt(wi?.text, db?.text), signal, role: 'thread', bare: true, parse: text => [...parseNews(text), ...parseForumSeen(text).map(x => ({ ...x, seen: true }))] });
         news.splice(0, news.length, ...t);
         if (wi) wi.ok = true;
         if (db) db.ok = true;
@@ -1554,6 +1569,8 @@ export async function settle(f, { signal, onNote, onMine } = {}) {
     let { fresh = 0, follow = [] } = to > from ? simulate(f, from, to, res) : {};
     // 有刚传开的事：这次至少开一两个帖聊它
     if (to > from && f.gen.pubQueue?.length) fresh = Math.max(fresh, Math.min(2, f.gen.pubQueue.length));
+    // 正文里写到的论坛帖子：不管过没过时间，这次一定开出来
+    if (f.gen.seenPosts?.length) fresh = Math.max(fresh, Math.min(4, f.gen.seenPosts.length + (f.gen.pubQueue?.length ? 1 : 0)));
     c.settled = to;
     const r1 = rankIds(f);
     rankNews(f, r0, r1, to);

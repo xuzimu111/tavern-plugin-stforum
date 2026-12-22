@@ -551,10 +551,43 @@ export function listSlotsIn(f, n, from, to, open = n) {
         }
         s.topic = `传闻：${q.shift()}`;
     }
+    // 改版 r6.8：正文里写到的帖子，排在最前面，照正文的版块 / 分区 / 匿名 / 楼数来
+    const seen = f.gen.seenPosts ?? [];
+    for (const s of slots) {
+        if (!seen.length) break;
+        if (s.rank) continue;
+        const x = seen.shift();
+        const hay = `${x.title} ${x.what}`;
+        // 版块名开头几个字在正文里出现得越多越像（「圣玛丽校园论坛」→「圣玛丽茶话间」）；分区名对上再加分，写了匿名就只挑匿名区
+        const near = bb => { let k = 0; while (k < (bb.name ?? '').length && hay.includes(bb.name.slice(0, k + 1))) k++; return k; };
+        const wantAnon = /匿名/.test(hay);
+        let b = null, sec = null, best = 0;
+        for (const bb of f.profile.boards.filter(z => z.on !== false)) {
+            const nb = near(bb) * 2;
+            for (const ss of [null, ...(bb.sections ?? []).filter(z => !z.off)]) {
+                if (wantAnon && ss && !ss.anon) continue;
+                const sc = nb + (ss && ss.name && hay.includes(ss.name) ? ss.name.length : 0) + (wantAnon && ss?.anon ? 3 : 0);
+                if (sc > best) { best = sc; b = bb; sec = ss; }
+            }
+        }
+        if (b) {
+            sec ??= pickSection(f, b);
+            Object.assign(s, { board: b.id, section: sec?.id ?? null, boardName: sec ? `${b.name}·${sec.name}` : b.name, kind: weighted(THREAD_KINDS[b.kind] ?? THREAD_KINDS.topic)[0], events: [] });
+            s.tags = KIND_TAG[s.kind] ? [KIND_TAG[s.kind]] : [];
+        }
+        s.topic = `正文里写到论坛上有这个帖子，必须照正文写，标题就用「${x.title}」，内容、楼里的讨论要和正文对得上：${x.what}`;
+        const cn = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+        const zh = /([一二两三四五六七八九]?)([十百])([一二三四五六七八九]?)\s*[多几余]?\s*[楼层]/.exec(x.what);
+        const floors = /(\d+)\s*[多几余]?\s*[楼层]/.exec(x.what)?.[1]
+            ?? (zh ? (cn[zh[1]] ?? 1) * (zh[2] === '百' ? 100 : 10) + (cn[zh[3]] ?? 0) : null);
+        if (floors) s.minReplies = Math.min(300, Number(floors));
+    }
+    f.gen.seenPosts = seen;
     for (const s of slots) {
         s.at = sampleTime(from, to);
         const age = to - s.at;
         s.replies = chance(.2) ? 0 : Math.min(300, Math.round(lognormal(1.4, 1) * (REPLY_X[s.kind] ?? 1) * Math.min(1, age / D)));
+        if (s.minReplies) s.replies = Math.max(s.replies, s.minReplies);
         if (f.accounts[s.author]?.tier === 'top' && !s.replies) s.replies = int(3, 12);
         s.last = s.replies ? { at: sampleTime(Math.min(to, s.at + 2 * M), to), by: chance(.6) ? pickResident(f) : passer(f) } : { at: s.at, by: s.author };
         s.views = s.replies ? Math.round(s.replies * real(12, 40) + int(10, 80)) : int(2, 40);
