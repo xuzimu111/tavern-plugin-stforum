@@ -15,17 +15,24 @@ const monthOf = t => new Date(t).getUTCMonth() + 1;
 export const storyYear = f => +f.gen?.year || yearOf(f.clock.now);
 
 /* 从一段文字里找状态栏日期：返回 { y?, m, d, h?, mi? } 或 null */
-const DATE_RE = /(?:^|\n|\s)(?:Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?/i;
-const DT_RE = /(?:^|\n|\s)(?:Time|时间|Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?(?:\s*(?:星期.|周.)?\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/i;
-const TIME_RE = /(?:^|\n|\s)(?:Time|时间)\s*[:：]\s*(\d{1,2})\s*[:：]\s*(\d{2})/i;
+const DATE_RE = /(?<![A-Za-z])(?:Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?/i;
+const DT_RE = /(?<![A-Za-z])(?:Time|时间|Date|日期)\s*[:：]\s*(?:(\d{4})\s*[年\-/.]\s*)?(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?(?:\s*(?:星期.|周.)?\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/i;
+const TIME_RE = /(?<![A-Za-z])(?:Time|时间)\s*[:：]\s*(\d{1,2})\s*[:：]\s*(\d{2})(?:\s*[-–—~～至到]\s*(\d{1,2})\s*[:：]\s*(\d{2}))?/i;
 export function parseStatus(text) {
-    const s = String(text ?? '');
+    // 改版 r6.7：状态栏常被包在 HTML 标签、加粗符号、引用里，先剥掉再认；全角数字换成半角
+    const s = String(text ?? '')
+        .replace(/<(think|thinking|reasoning)>[\s\S]*?<\/\1>/gi, '')
+        .replace(/<[^>]*>/g, '\n').replace(/&nbsp;|&#160;/g, ' ')
+        .replace(/[*_`~|#>]/g, ' ')
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
     // 「日期：9月4日」，或者日期和钟点写在同一行「时间：2023年09月04日 08:30 星期一」
     const m = DATE_RE.exec(s) ?? DT_RE.exec(s);
     if (!m) return null;
     const out = { y: m[1] ? +m[1] : null, m: +m[2], d: +m[3] };
     if (out.m < 1 || out.m > 12 || out.d < 1 || out.d > 31) return null;
-    const t = m[4] != null ? [null, m[4], m[5]] : TIME_RE.exec(s);
+    // 「07:58 - 08:15」这种时间段取后面那个
+    const tm = m[4] != null ? null : TIME_RE.exec(s);
+    const t = m[4] != null ? [null, m[4], m[5]] : tm && (tm[3] != null ? [null, tm[3], tm[4]] : tm);
     if (t && +t[1] < 24 && +t[2] < 60) { out.h = +t[1]; out.mi = +t[2]; }
     return out;
 }
@@ -43,6 +50,11 @@ export function statusMs(f, st) {
 }
 
 /* msgs：这次结算看的新消息（最新的在后）。找最后一条带日期的 */
+/* 最近几楼里找状态栏：设置页打开时、刷新时都用 */
+export function scanStatus(f, chat, n = 30) {
+    return readStatus(f, (chat ?? []).slice(-n).filter(m => !m?.is_system));
+}
+
 export function readStatus(f, msgs) {
     for (let i = msgs.length - 1; i >= 0; i--) {
         const st = parseStatus(msgs[i]?.mes);

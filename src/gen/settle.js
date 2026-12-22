@@ -7,7 +7,7 @@ import { newFace, wantCard, cardText, userCardText, fillCards, PHOTO_ASK } from 
 import { cleanMessage, wiFresh } from './context.js';
 import { dbState, dbCheck } from './db.js';
 import { verifySections } from './verify.js';
-import { follow, readStatus } from './clock.js';
+import { follow, readStatus, scanStatus } from './clock.js';
 import { listSlotsIn, applyList, fill, anySlot, heatOf, fireHeat, pickResident, passer, retarget } from './build.js';
 import { genPage, genSubs, PER, descOf, cleanText, prio } from './thread.js';
 import { rerank, dmWith, fameRank } from '../store.js';
@@ -1524,7 +1524,7 @@ export async function settle(f, { signal, onNote, onMine } = {}) {
         res.jumped = await judgeTime(f, chat, c.msg, signal, items, got, news, wiNew, dbNew, known);
         // 改版 r5：跟随正文时，状态栏写的日期比论坛晚就对齐过去（只进不退）
         if (follow()) {
-            const sb = readStatus(f, chat.slice(c.msg));
+            const sb = readStatus(f, chat.slice(c.msg)) ?? scanStatus(f, chat);
             if (sb != null && sb > c.now) res.jumped = sb - c.now;
         }
         addNews(f, news);

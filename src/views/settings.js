@@ -9,7 +9,7 @@ import { noteText, relaySet, relayDel, RELAY_HEAD, RELAY_MAX, relaySent } from '
 import { flush } from '../store.js';
 import { stateOf, applyState } from '../struct.js';
 import { calField, fillCal, readCal } from './calendar.js';
-import { setYear, calibrate, fmtDate, storyYear } from '../gen/clock.js';
+import { setYear, calibrate, fmtDate, storyYear, scanStatus } from '../gen/clock.js';
 import { seBoards, seSections, seModules, seGroups, seSt, seLib, seHidden, seRulesBox, wireStruct, readState, download } from './structedit.js';
 import { setForum } from '../store.js';
 
@@ -163,6 +163,8 @@ const dtParse = v => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec
 
 /* 改版 r5：这个论坛的时间（故事年份、手动校准、最近读到的状态栏日期）和日历 */
 function clockCard(f) {
+    // 改版 r6.7：打开设置时现读一次最近的聊天，不用等刷新论坛
+    try { scanStatus(f, ctx().chat); } catch { /* */ }
     const sb = f.clock.sb;
     const sbText = sb ? `${sb.y ? `${sb.y}年` : ''}${sb.m}月${sb.d}日${sb.h != null ? ` ${String(sb.h).padStart(2, '0')}:${String(sb.mi).padStart(2, '0')}` : ''}` : '';
     return blk('clock-forum', '这个论坛的时间', row(`故事年份${hint('状态栏日期没写年份时用这一年。改了以后，整座论坛（帖子、回复、私信的时间）会一起挪到这一年。留空就用论坛现在的年份。')}`, `<input class="text_pole stf-srow-sel" type="number" inputmode="numeric" name="clock_year" value="${esc(f.gen?.year ?? '')}" placeholder="${storyYear(f)}" min="1000" max="9999" style="width:6.5em">`)
